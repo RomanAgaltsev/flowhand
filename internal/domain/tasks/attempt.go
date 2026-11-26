@@ -2,8 +2,7 @@ package tasks
 
 import (
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // AttemptStatus is the per-attempt outcome. Deliberately NOT tasks.Status: a

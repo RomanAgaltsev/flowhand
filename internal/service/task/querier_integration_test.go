@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -50,7 +50,7 @@ func TestSchedulerWriteIsVisible(t *testing.T) {
 
 	handler, err := domaintasks.NewHandler("echo", acceptAnyHandler{})
 	require.NoError(t, err)
-	submitted, err := domaintasks.Submit(uuid.Must(uuid.NewV7()), handler, 0,
+	submitted, err := domaintasks.Submit(uuid.NewV7(), handler, 0,
 		json.RawMessage(`{}`), 25, time.Now().UTC())
 	require.NoError(t, err)
 	require.NoError(t, repo.Insert(ctx, submitted, nil))

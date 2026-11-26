@@ -4,10 +4,10 @@ package oas
 
 import (
 	"time"
+	uuid2 "uuid"
 
 	"github.com/go-faster/errors"
 	"github.com/go-faster/jx"
-	"github.com/google/uuid"
 )
 
 type CreateTaskBadRequest Error
@@ -191,8 +191,8 @@ type IdempotencyConflict struct {
 	Code IdempotencyConflictCode `json:"code"`
 	// Human-facing detail. For 4xx it names what about the request was wrong; for 5xx it stays
 	// deliberately opaque so server internals never reach the wire.
-	Message        string    `json:"message"`
-	ExistingTaskID uuid.UUID `json:"existing_task_id"`
+	Message        string     `json:"message"`
+	ExistingTaskID uuid2.UUID `json:"existing_task_id"`
 }
 
 // GetCode returns the value of Code.
@@ -206,7 +206,7 @@ func (s *IdempotencyConflict) GetMessage() string {
 }
 
 // GetExistingTaskID returns the value of ExistingTaskID.
-func (s *IdempotencyConflict) GetExistingTaskID() uuid.UUID {
+func (s *IdempotencyConflict) GetExistingTaskID() uuid2.UUID {
 	return s.ExistingTaskID
 }
 
@@ -221,7 +221,7 @@ func (s *IdempotencyConflict) SetMessage(val string) {
 }
 
 // SetExistingTaskID sets the value of ExistingTaskID.
-func (s *IdempotencyConflict) SetExistingTaskID(val uuid.UUID) {
+func (s *IdempotencyConflict) SetExistingTaskID(val uuid2.UUID) {
 	s.ExistingTaskID = val
 }
 
@@ -385,7 +385,7 @@ func (o OptString) Or(d string) string {
 
 // Ref: #/components/schemas/Task
 type Task struct {
-	ID uuid.UUID `json:"id"`
+	ID uuid2.UUID `json:"id"`
 	// Lifecycle state. `retry_scheduled` is a transient scheduler state surfaced for observability;
 	// `dead_lettered` is terminal.
 	Status TaskStatus `json:"status"`
@@ -394,7 +394,7 @@ type Task struct {
 }
 
 // GetID returns the value of ID.
-func (s *Task) GetID() uuid.UUID {
+func (s *Task) GetID() uuid2.UUID {
 	return s.ID
 }
 
@@ -409,7 +409,7 @@ func (s *Task) GetCreatedAt() time.Time {
 }
 
 // SetID sets the value of ID.
-func (s *Task) SetID(val uuid.UUID) {
+func (s *Task) SetID(val uuid2.UUID) {
 	s.ID = val
 }
 

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
 	domaintasks "github.com/RomanAgaltsev/flowhand/internal/domain/tasks"

@@ -3,8 +3,7 @@ package task
 import (
 	"context"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"github.com/RomanAgaltsev/flowhand/internal/domain"
 	"github.com/RomanAgaltsev/flowhand/internal/domain/tasks"

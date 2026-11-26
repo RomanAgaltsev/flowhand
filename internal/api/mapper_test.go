@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/go-faster/jx"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -33,7 +33,7 @@ func submitted(t *testing.T, id uuid.UUID, payload json.RawMessage, now time.Tim
 }
 
 func TestToOASTask(t *testing.T) {
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	createdAt := time.Now().UTC().Truncate(time.Microsecond)
 	task := submitted(t, id, json.RawMessage(`{"msg":"hi"}`), createdAt)
 
@@ -46,7 +46,7 @@ func TestToOASTask(t *testing.T) {
 }
 
 func TestToOASTaskJSONRoundTrip(t *testing.T) {
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	createdAt := time.Now().UTC().Truncate(time.Second)
 	task := submitted(t, id, json.RawMessage(`{"msg":"hi"}`), createdAt)
 
@@ -78,7 +78,7 @@ func TestToOASTaskStatusIsAlwaysValid(t *testing.T) {
 		t.Run(string(status), func(t *testing.T) {
 			now := time.Now().UTC()
 			task := domaintasks.FromPersistence(
-				uuid.Must(uuid.NewV7()),
+				uuid.NewV7(),
 				status,
 				domaintasks.HandlerFromPersistence("echo"),
 				0,
@@ -105,7 +105,7 @@ func TestToOASTaskCreatedAtIsUTC(t *testing.T) {
 	east := time.FixedZone("UTC+3", 3*60*60)
 	at := time.Date(2026, 11, 5, 15, 0, 0, 0, east)
 
-	dto, err := toOASTask(submitted(t, uuid.Must(uuid.NewV7()), json.RawMessage(`{}`), at))
+	dto, err := toOASTask(submitted(t, uuid.NewV7(), json.RawMessage(`{}`), at))
 	require.NoError(t, err)
 	assert.Equal(t, time.UTC, dto.CreatedAt.Location())
 

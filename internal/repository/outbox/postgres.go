@@ -3,8 +3,7 @@ package outbox
 import (
 	"context"
 	"fmt"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"github.com/RomanAgaltsev/flowhand/internal/domain"
 	"github.com/RomanAgaltsev/flowhand/internal/repository"
@@ -41,7 +40,7 @@ func (r *Repo) Append(ctx context.Context, events ...domain.Event) error {
 			return fmt.Errorf("encode %s: %w", ev.EventName(), err)
 		}
 		rows = append(rows, queries.AppendOutboxBatchParams{
-			EventID:     uuid.Must(uuid.NewV7()),
+			EventID:     uuid.NewV7(),
 			AggregateID: ev.AggregateID(),
 			Type:        ev.EventName(),
 			EnvelopeVer: domain.EnvelopeVersion,

@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -135,7 +135,7 @@ func TestEventsCarryTheAggregatesFields(t *testing.T) {
 
 	t.Run("retry_scheduled carries which attempt failed", func(t *testing.T) {
 		running := task
-		require.NoError(t, running.Start(uuid.Must(uuid.NewV7()), "w-1", goldenAt.Add(time.Minute), goldenAt))
+		require.NoError(t, running.Start(uuid.NewV7(), "w-1", goldenAt.Add(time.Minute), goldenAt))
 
 		nextAt := goldenAt.Add(30 * time.Second)
 		ev := NewRetryScheduled(running, nextAt, goldenAt)
@@ -173,7 +173,7 @@ func TestPayloadGoldens(t *testing.T) {
 
 	task := goldenTask(t)
 	running := task
-	require.NoError(t, running.Start(uuid.Must(uuid.NewV7()), "w-1", goldenAt.Add(time.Minute), goldenAt))
+	require.NoError(t, running.Start(uuid.NewV7(), "w-1", goldenAt.Add(time.Minute), goldenAt))
 
 	const head = `{"task_id":"018f1e60-0000-7000-8000-000000000001",` +
 		`"handler":"echo","priority":3,"at":"2026-09-18T12:00:00Z"`

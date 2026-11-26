@@ -10,8 +10,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 const (

@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -20,7 +20,7 @@ func TestSubmit(t *testing.T) {
 	// reflect.DeepEqual compares as part of the struct, so a bare Now() makes
 	// this test pass for reasons that stop holding once a real database is in
 	// the loop.
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	handler := Handler{name: "echo"}
 	priority := Priority(1)
 	payload := json.RawMessage(`{"msg":"hello"}`)
@@ -142,7 +142,7 @@ var allStatuses = []Status{
 func invoke(t *Task, method string, now time.Time) error {
 	switch method {
 	case mStart:
-		return t.Start(uuid.Must(uuid.NewV7()), "worker-1", now.Add(time.Minute), now)
+		return t.Start(uuid.NewV7(), "worker-1", now.Add(time.Minute), now)
 	case mComplete:
 		return t.Complete(json.RawMessage(`{"ok":true}`), now)
 	case mFail:
@@ -167,13 +167,13 @@ func taskIn(status Status) Task {
 	switch status {
 	case StatusRunning:
 		attempts = []Attempt{{
-			id: uuid.Must(uuid.NewV7()), status: AttemptRunning,
+			id: uuid.NewV7(), status: AttemptRunning,
 			workerID: "worker-0", startedAt: now,
 		}}
 	case StatusRetryScheduled:
 		finished := now
 		attempts = []Attempt{{
-			id: uuid.Must(uuid.NewV7()), status: AttemptFailed,
+			id: uuid.NewV7(), status: AttemptFailed,
 			workerID: "worker-0", startedAt: now, finishedAt: &finished,
 			errorClass: "timeout", errorMessage: "deadline exceeded",
 		}}
@@ -182,7 +182,7 @@ func taskIn(status Status) Task {
 	}
 
 	return FromPersistence(
-		uuid.Must(uuid.NewV7()), status, Handler{name: "echo"}, 1,
+		uuid.NewV7(), status, Handler{name: "echo"}, 1,
 		json.RawMessage(`{}`), attempts, 0, now, 5, now,
 	)
 }
@@ -233,7 +233,7 @@ func TestStartOpensAnAttempt(t *testing.T) {
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	task := taskIn(StatusPending)
-	attemptID := uuid.Must(uuid.NewV7())
+	attemptID := uuid.NewV7()
 
 	require.NoError(t, task.Start(attemptID, "worker-9", now.Add(time.Minute), now))
 
@@ -298,7 +298,7 @@ func TestScheduleRetryRefusesWhenAttemptsExhausted(t *testing.T) {
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
-	task, err := Submit(uuid.Must(uuid.NewV7()), Handler{name: "echo"}, 0,
+	task, err := Submit(uuid.NewV7(), Handler{name: "echo"}, 0,
 		json.RawMessage(`{}`), 2, now)
 	require.NoError(t, err)
 
@@ -353,7 +353,7 @@ func TestPullEvents(t *testing.T) {
 
 	newTaskWithThreeEvents := func(t *testing.T) Task {
 		t.Helper()
-		task, err := Submit(uuid.Must(uuid.NewV7()), Handler{name: "echo"}, 0,
+		task, err := Submit(uuid.NewV7(), Handler{name: "echo"}, 0,
 			json.RawMessage(`{}`), 5, now)
 		require.NoError(t, err)
 		require.NoError(t, task.Start(uuid.New(), "w-1", now.Add(time.Minute), now))
@@ -398,7 +398,7 @@ func TestPullEvents(t *testing.T) {
 	})
 
 	t.Run("a state change after a drain buffers exactly one", func(t *testing.T) {
-		task, err := Submit(uuid.Must(uuid.NewV7()), Handler{name: "echo"}, 0,
+		task, err := Submit(uuid.NewV7(), Handler{name: "echo"}, 0,
 			json.RawMessage(`{}`), 5, now)
 		require.NoError(t, err)
 		require.Len(t, drain(&task), 1)
@@ -465,7 +465,7 @@ func TestSubmit_RefusesAPayloadTheStoreCannotHold(t *testing.T) {
 
 	for _, payload := range []string{`{"a":"\u0000"}`, `{"n":1e999999}`, `{"a":1,"a":2}`, `not json`, ``} {
 		t.Run(payload, func(t *testing.T) {
-			_, err := Submit(uuid.Must(uuid.NewV7()), Handler{name: "echo"}, 0,
+			_, err := Submit(uuid.NewV7(), Handler{name: "echo"}, 0,
 				json.RawMessage(payload), 1, time.Now())
 			require.ErrorIs(t, err, ErrInvalidPayload)
 		})
@@ -479,7 +479,7 @@ func TestPayloadIsNotAWritableHandle(t *testing.T) {
 	t.Parallel()
 
 	in := json.RawMessage(`{"a":1}`)
-	task, err := Submit(uuid.Must(uuid.NewV7()), Handler{name: "echo"}, 0, in, 1, time.Now())
+	task, err := Submit(uuid.NewV7(), Handler{name: "echo"}, 0, in, 1, time.Now())
 	require.NoError(t, err)
 
 	in[2] = 'x'
@@ -490,7 +490,7 @@ func TestPayloadIsNotAWritableHandle(t *testing.T) {
 	assert.JSONEq(t, `{"a":1}`, string(task.Payload()), "Payload must hand out a copy")
 
 	stored := json.RawMessage(`{"a":1}`)
-	rebuilt := FromPersistence(uuid.Must(uuid.NewV7()), StatusPending, Handler{name: "echo"}, 0,
+	rebuilt := FromPersistence(uuid.NewV7(), StatusPending, Handler{name: "echo"}, 0,
 		stored, nil, 0, time.Now(), 1, time.Now())
 	stored[2] = 'x'
 	assert.JSONEq(t, `{"a":1}`, string(rebuilt.Payload()), "FromPersistence must copy too")

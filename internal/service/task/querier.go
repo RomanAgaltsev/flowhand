@@ -3,8 +3,7 @@ package task
 import (
 	"context"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // TaskView is the read-side projection - denormalized, transport-friendly.

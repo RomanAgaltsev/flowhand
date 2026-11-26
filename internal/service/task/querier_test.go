@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -28,14 +28,14 @@ func taskIn(t *testing.T, status domaintasks.Status) domaintasks.Task {
 	t.Helper()
 	at := time.Now().UTC()
 	return domaintasks.FromPersistence(
-		uuid.Must(uuid.NewV7()), status,
+		uuid.NewV7(), status,
 		domaintasks.HandlerFromPersistence("echo"), 0,
 		json.RawMessage(`{}`), nil, 0, at, 1, at,
 	)
 }
 
 func TestQuerierGet_MapsToView(t *testing.T) {
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	created := time.Now().UTC()
 	stored := domaintasks.FromPersistence(id, domaintasks.StatusSucceeded,
 		domaintasks.HandlerFromPersistence("echo"), 0,
@@ -56,7 +56,7 @@ func TestQuerierGet_PropagatesNotFound(t *testing.T) {
 	q := NewQuerier(&fakeTasksRepo{rec: &recorder{}, storedErr: domaintasks.ErrNotFound},
 		newTestCache(t), time.Minute)
 
-	_, err := q.Get(t.Context(), uuid.Must(uuid.NewV7()))
+	_, err := q.Get(t.Context(), uuid.NewV7())
 	require.ErrorIs(t, err, domaintasks.ErrNotFound)
 }
 
@@ -125,7 +125,7 @@ func TestQuerierGet_MissIsNotCached(t *testing.T) {
 		newTestCache(t), time.Minute)
 	ctx := t.Context()
 
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	_, err := q.Get(ctx, id)
 	require.ErrorIs(t, err, domaintasks.ErrNotFound)
 	_, err = q.Get(ctx, id)

@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -49,7 +49,7 @@ func discardLogger() *slog.Logger {
 }
 
 func TestCreateTask_HappyPath(t *testing.T) {
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	created := time.Now().UTC()
 	cmd := &fakeCommander{
 		task: domaintasks.FromPersistence(
@@ -90,7 +90,7 @@ func TestCreateTask_HappyPath(t *testing.T) {
 func TestCreateTask_AbsentKeyBecomesEmptyString(t *testing.T) {
 	cmd := &fakeCommander{
 		task: domaintasks.FromPersistence(
-			uuid.Must(uuid.NewV7()),
+			uuid.NewV7(),
 			domaintasks.StatusPending,
 			domaintasks.HandlerFromPersistence("echo"),
 			0,
@@ -115,9 +115,7 @@ func TestCreateTask_AbsentKeyBecomesEmptyString(t *testing.T) {
 func TestCreateTask_MarshalsPayload(t *testing.T) {
 	cmd := &fakeCommander{
 		task: domaintasks.FromPersistence(
-			uuid.Must(
-				uuid.NewV7(),
-			),
+			uuid.NewV7(),
 			domaintasks.StatusPending,
 			domaintasks.HandlerFromPersistence("echo"),
 			0,
@@ -144,7 +142,7 @@ func TestCreateTask_MarshalsPayload(t *testing.T) {
 func TestCreateTask_UnmappedStatusIs500(t *testing.T) {
 	h := api.NewHandler(&fakeCommander{
 		task: domaintasks.FromPersistence(
-			uuid.Must(uuid.NewV7()),
+			uuid.NewV7(),
 			domaintasks.Status("quarantined"),
 			domaintasks.HandlerFromPersistence("echo"),
 			0,
@@ -162,7 +160,7 @@ func TestCreateTask_UnmappedStatusIs500(t *testing.T) {
 }
 
 func TestGetTask_HappyPath(t *testing.T) {
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	created := time.Now().UTC().Truncate(time.Microsecond)
 	h := api.NewHandler(
 		&fakeCommander{},
@@ -196,7 +194,7 @@ func TestGetTask_RejectsStatusOutsideThePublishedEnum(t *testing.T) {
 		&fakeCommander{},
 		&fakeQuerier{
 			view: task.TaskView{
-				ID:        uuid.Must(uuid.NewV7()),
+				ID:        uuid.NewV7(),
 				Status:    "orphaned",
 				CreatedAt: time.Now().UTC(),
 			},
@@ -204,7 +202,7 @@ func TestGetTask_RejectsStatusOutsideThePublishedEnum(t *testing.T) {
 		discardLogger(),
 	)
 
-	_, err := h.GetTask(t.Context(), oas.GetTaskParams{ID: uuid.Must(uuid.NewV7())})
+	_, err := h.GetTask(t.Context(), oas.GetTaskParams{ID: uuid.NewV7()})
 	require.Error(t, err, "an unpublished status must not be served as a Task")
 	assert.Contains(t, err.Error(), "orphaned")
 }
@@ -212,7 +210,7 @@ func TestGetTask_RejectsStatusOutsideThePublishedEnum(t *testing.T) {
 func TestGetTask_NotFound(t *testing.T) {
 	h := api.NewHandler(&fakeCommander{}, &fakeQuerier{err: domaintasks.ErrNotFound}, discardLogger())
 
-	resp, err := h.GetTask(t.Context(), oas.GetTaskParams{ID: uuid.Must(uuid.NewV7())})
+	resp, err := h.GetTask(t.Context(), oas.GetTaskParams{ID: uuid.NewV7()})
 	require.NoError(t, err)
 
 	e, ok := resp.(*oas.GetTaskNotFound)
@@ -232,17 +230,17 @@ func TestCreateTask_ServiceError(t *testing.T) {
 
 func TestGetTask_UnmappedStatusIs500(t *testing.T) {
 	h := api.NewHandler(&fakeCommander{}, &fakeQuerier{view: task.TaskView{
-		ID: uuid.Must(uuid.NewV7()), Status: "quarantined",
+		ID: uuid.NewV7(), Status: "quarantined",
 	}}, discardLogger())
 
-	_, err := h.GetTask(t.Context(), oas.GetTaskParams{ID: uuid.Must(uuid.NewV7())})
+	_, err := h.GetTask(t.Context(), oas.GetTaskParams{ID: uuid.NewV7()})
 	require.ErrorContains(t, err, "quarantined")
 }
 
 func TestCreateTask_ReplayIs200(t *testing.T) {
 	// Same key, same payload: the task already exists, so the answer is its
 	// current state under 200 - not a second 201 claiming it was just created.
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	at := time.Now().UTC()
 	h := api.NewHandler(&fakeCommander{
 		task: domaintasks.FromPersistence(id, domaintasks.StatusRunning,
@@ -262,7 +260,7 @@ func TestCreateTask_ReplayIs200(t *testing.T) {
 }
 
 func TestCreateTask_ConflictIs409(t *testing.T) {
-	existing := uuid.Must(uuid.NewV7())
+	existing := uuid.NewV7()
 	h := api.NewHandler(&fakeCommander{
 		// Wrapped, as it would be on its way up: AsType must see through %w.
 		err: fmt.Errorf("submit: %w", &task.ConflictError{ExistingTaskID: existing}),

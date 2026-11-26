@@ -3,8 +3,7 @@ package tasks
 import (
 	"fmt"
 	"math"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	domaintasks "github.com/RomanAgaltsev/flowhand/internal/domain/tasks"
 	"github.com/RomanAgaltsev/flowhand/internal/storage/queries"
@@ -160,7 +159,7 @@ func shardIDFromRow(v int32) (domaintasks.ShardID, error) {
 	return domaintasks.ShardID(v), nil // #nosec G115 -- bounds-checked above
 }
 
-var defaultTenantID = uuid.Nil
+var defaultTenantID = uuid.Nil()
 
 // toRow projects the aggregate onto the tasks row. Every value comes from the
 // aggregate, so the row and the response to the submit that wrote it agree. The

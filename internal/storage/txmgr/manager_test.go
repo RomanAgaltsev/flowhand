@@ -6,8 +6,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -31,7 +31,7 @@ const insertTaskSQL = `INSERT INTO tasks (
 // inside fn does. Whether it lands in the surrounding transaction or in its
 // own implicit one is exactly what these tests observe from outside.
 func insertTask(ctx context.Context, m *txmgr.Manager, id uuid.UUID) error {
-	_, err := m.Resolve(ctx).Exec(ctx, insertTaskSQL, id, uuid.Nil)
+	_, err := m.Resolve(ctx).Exec(ctx, insertTaskSQL, id, uuid.Nil())
 	return err
 }
 
@@ -59,10 +59,10 @@ func TestWithinTx_HappyPath(t *testing.T) {
 	ctx := t.Context()
 
 	require.NoError(t, m.WithinTx(ctx, func(ctx context.Context) error {
-		if err := insertTask(ctx, m, uuid.Must(uuid.NewV7())); err != nil {
+		if err := insertTask(ctx, m, uuid.NewV7()); err != nil {
 			return err
 		}
-		return insertTask(ctx, m, uuid.Must(uuid.NewV7()))
+		return insertTask(ctx, m, uuid.NewV7())
 	}))
 
 	require.EqualValues(t, 2, taskCount(ctx, t, pool), "both writes must be visible after commit")
@@ -79,7 +79,7 @@ func TestWithinTx_ErrorRollsBack(t *testing.T) {
 	wantErr := errors.New("boom")
 
 	err := m.WithinTx(ctx, func(ctx context.Context) error {
-		if err := insertTask(ctx, m, uuid.Must(uuid.NewV7())); err != nil {
+		if err := insertTask(ctx, m, uuid.NewV7()); err != nil {
 			return err
 		}
 		return wantErr
@@ -108,12 +108,12 @@ func TestWithinTx_PanicRollsBack(t *testing.T) {
 		require.Zero(t, taskCount(ctx, t, pool), "rollback on panic must undo the insert")
 		// The next borrower: without the rollback, this write lands inside the
 		// abandoned transaction of whatever connection the pool hands back.
-		require.NoError(t, insertTask(ctx, m, uuid.Must(uuid.NewV7())))
+		require.NoError(t, insertTask(ctx, m, uuid.NewV7()))
 		require.EqualValues(t, 1, taskCount(ctx, t, pool), "the pool must be usable after a panic rollback")
 	}()
 
 	_ = m.WithinTx(ctx, func(ctx context.Context) error { //nolint:errcheck // unreachable: fn panics, and the deferred block asserts the outcome
-		if err := insertTask(ctx, m, uuid.Must(uuid.NewV7())); err != nil {
+		if err := insertTask(ctx, m, uuid.NewV7()); err != nil {
 			return err
 		}
 		panic("boom")
@@ -135,14 +135,14 @@ func TestWithinTx_NestedReusesTransaction(t *testing.T) {
 		if err := readTxID(ctx, m, &outerTxID); err != nil {
 			return err
 		}
-		if err := insertTask(ctx, m, uuid.Must(uuid.NewV7())); err != nil {
+		if err := insertTask(ctx, m, uuid.NewV7()); err != nil {
 			return err
 		}
 		return m.WithinTx(ctx, func(ctx context.Context) error {
 			if err := readTxID(ctx, m, &innerTxID); err != nil {
 				return err
 			}
-			return insertTask(ctx, m, uuid.Must(uuid.NewV7()))
+			return insertTask(ctx, m, uuid.NewV7())
 		})
 	}))
 
@@ -162,7 +162,7 @@ func TestResolve_OutsideTxReturnsPool(t *testing.T) {
 	// Same pointer: "the pool" is the contract, not merely something pool-like.
 	require.Same(t, pool, m.Resolve(ctx))
 
-	require.NoError(t, insertTask(ctx, m, uuid.Must(uuid.NewV7())))
+	require.NoError(t, insertTask(ctx, m, uuid.NewV7()))
 	require.EqualValues(t, 1, taskCount(ctx, t, pool))
 }
 

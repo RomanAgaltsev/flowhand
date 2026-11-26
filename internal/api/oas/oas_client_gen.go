@@ -217,7 +217,7 @@ func (c *Client) sendGetTask(ctx context.Context, params GetTaskParams) (res Get
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.UUIDToString(params.ID))
+			return e.EncodeValue(conv.TextToString(params.ID))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}

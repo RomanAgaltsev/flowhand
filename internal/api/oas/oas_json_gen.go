@@ -5,6 +5,7 @@ package oas
 import (
 	"math/bits"
 	"strconv"
+	uuid2 "uuid"
 
 	"github.com/go-faster/errors"
 	"github.com/go-faster/jx"
@@ -604,7 +605,7 @@ func (s *IdempotencyConflict) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("existing_task_id")
-		json.EncodeUUID(e, s.ExistingTaskID)
+		json.EncodeStringText(e, s.ExistingTaskID)
 	}
 }
 
@@ -648,7 +649,7 @@ func (s *IdempotencyConflict) Decode(d *jx.Decoder) error {
 		case "existing_task_id":
 			requiredBitSet[0] |= 1 << 2
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
+				v, err := json.DecodeStringText[uuid2.UUID](d)
 				s.ExistingTaskID = v
 				if err != nil {
 					return err
@@ -839,7 +840,7 @@ func (s *Task) Encode(e *jx.Encoder) {
 func (s *Task) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("id")
-		json.EncodeUUID(e, s.ID)
+		json.EncodeStringText(e, s.ID)
 	}
 	{
 		e.FieldStart("status")
@@ -869,7 +870,7 @@ func (s *Task) Decode(d *jx.Decoder) error {
 		case "id":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := json.DecodeUUID(d)
+				v, err := json.DecodeStringText[uuid2.UUID](d)
 				s.ID = v
 				if err != nil {
 					return err

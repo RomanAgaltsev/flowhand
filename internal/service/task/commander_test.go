@@ -9,8 +9,8 @@ import (
 	"log/slog"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -145,7 +145,7 @@ func newTestCommander(t *testing.T, repo *fakeTasksRepo, ob *fakeOutbox, tx *fak
 	t.Helper()
 	c := NewCommander(repo, ob, tx, idemp, fakeCatalog{}, slog.New(slog.DiscardHandler))
 	c.now = func() time.Time { return now }
-	c.newID = func() (uuid.UUID, error) { return id, nil }
+	c.newID = func() uuid.UUID { return id }
 	return c
 }
 
@@ -161,7 +161,7 @@ func fingerprint(t *testing.T, payload string) domaintasks.PayloadFingerprint {
 func storedTask(status domaintasks.Status) domaintasks.Task {
 	at := time.Now().UTC()
 	return domaintasks.FromPersistence(
-		uuid.Must(uuid.NewV7()), status,
+		uuid.NewV7(), status,
 		domaintasks.HandlerFromPersistence("echo"), 0,
 		json.RawMessage(`{}`), nil, 0, at, 1, at,
 	)
@@ -174,7 +174,7 @@ func TestSubmit_HappyPath(t *testing.T) {
 	tx := &fakeTx{rec: rec}
 	idemp := &fakeIdempStore{rec: rec}
 
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	now := time.Now().UTC()
 	c := newTestCommander(t, repo, ob, tx, idemp, id, now)
 
@@ -203,7 +203,7 @@ func TestSubmit_PassesIdempotencyKey(t *testing.T) {
 	rec := &recorder{}
 	repo := &fakeTasksRepo{rec: rec}
 	c := newTestCommander(t, repo, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-		&fakeIdempStore{rec: rec}, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeIdempStore{rec: rec}, uuid.NewV7(), time.Now().UTC())
 
 	_, created, err := c.Submit(t.Context(), SubmitCommand{Handler: "echo", Payload: json.RawMessage(`{}`), IdempotencyKey: "k-1"})
 	require.NoError(t, err)
@@ -229,7 +229,7 @@ func TestSubmit_ConflictReplaysExistingTask(t *testing.T) {
 	}
 	ob := &fakeOutbox{rec: rec}
 	idemp := &fakeIdempStore{rec: rec}
-	c := newTestCommander(t, repo, ob, &fakeTx{rec: rec}, idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+	c := newTestCommander(t, repo, ob, &fakeTx{rec: rec}, idemp, uuid.NewV7(), time.Now().UTC())
 
 	got, created, err := c.Submit(t.Context(), SubmitCommand{Handler: "echo", Payload: json.RawMessage(`{}`), IdempotencyKey: "k-1"})
 	require.NoError(t, err)
@@ -248,21 +248,11 @@ func TestSubmit_OutboxErrorAborts(t *testing.T) {
 	rec := &recorder{}
 	wantErr := errors.New("outbox down")
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec, err: wantErr},
-		&fakeTx{rec: rec}, &fakeIdempStore{rec: rec}, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeTx{rec: rec}, &fakeIdempStore{rec: rec}, uuid.NewV7(), time.Now().UTC())
 
 	_, _, err := c.Submit(t.Context(), SubmitCommand{Handler: "echo", Payload: json.RawMessage(`{}`)})
 	require.ErrorIs(t, err, wantErr)
 	assert.Equal(t, []string{"tx:begin", "insert", "append", "tx:rollback"}, rec.calls)
-}
-
-func TestSubmit_IDErrorTouchesNothing(t *testing.T) {
-	rec := &recorder{}
-	c := NewCommander(&fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec}, &fakeTx{rec: rec}, &fakeIdempStore{rec: rec}, fakeCatalog{}, slog.New(slog.DiscardHandler))
-	c.newID = func() (uuid.UUID, error) { return uuid.Nil, errors.New("entropy exhausted") }
-
-	_, _, err := c.Submit(t.Context(), SubmitCommand{Handler: "echo", Payload: json.RawMessage(`{}`)})
-	require.ErrorContains(t, err, "entropy exhausted") // not "nil payload": the test must fail for its own reason
-	assert.Empty(t, rec.calls, "must fail before opening a transaction")
 }
 
 func TestSubmit_ReplayLookupFails(t *testing.T) {
@@ -273,7 +263,7 @@ func TestSubmit_ReplayLookupFails(t *testing.T) {
 		ledgerErr: errors.New("connection refused"),
 	}
 	c := newTestCommander(t, repo, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-		&fakeIdempStore{rec: rec}, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeIdempStore{rec: rec}, uuid.NewV7(), time.Now().UTC())
 
 	_, _, err := c.Submit(t.Context(), SubmitCommand{Handler: "echo", Payload: json.RawMessage(`{}`), IdempotencyKey: "k-1"})
 	require.ErrorContains(t, err, "replay idempotent task")
@@ -293,7 +283,7 @@ func TestSubmit_KeylessNeverTouchesRedis(t *testing.T) {
 	rec := &recorder{}
 	idemp := &fakeIdempStore{rec: rec}
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec},
-		&fakeTx{rec: rec}, idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeTx{rec: rec}, idemp, uuid.NewV7(), time.Now().UTC())
 
 	_, _, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{}`),
@@ -316,7 +306,7 @@ func TestSubmit_CacheHitShortCircuits(t *testing.T) {
 	}}
 
 	c := newTestCommander(t, repo, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-		idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		idemp, uuid.NewV7(), time.Now().UTC())
 
 	// The same payload with its keys reordered: the same request.
 	got, created, err := c.Submit(t.Context(), SubmitCommand{
@@ -336,12 +326,12 @@ func TestSubmit_FastPathConflict(t *testing.T) {
 	// Nothing after that may happen - not even the Get, because the answer does
 	// not need the task.
 	rec := &recorder{}
-	existingID := uuid.Must(uuid.NewV7())
+	existingID := uuid.NewV7()
 	stored := domaintasks.IdempotencyRecord{TaskID: existingID, Fingerprint: fingerprint(t, `{"a":1}`)}
 	idemp := &fakeIdempStore{rec: rec, hit: true, hitRec: stored}
 	ob := &fakeOutbox{rec: rec}
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec, ledger: stored}, ob, &fakeTx{rec: rec},
-		idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		idemp, uuid.NewV7(), time.Now().UTC())
 
 	_, created, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{"a":2}`), IdempotencyKey: "k-1",
@@ -363,7 +353,7 @@ func TestSubmit_LedgerConflict(t *testing.T) {
 	// not a leak. What must NOT happen is anything after the ledger read: no
 	// Get, no event, no cache warm for a submit that was refused.
 	rec := &recorder{}
-	existingID := uuid.Must(uuid.NewV7())
+	existingID := uuid.NewV7()
 	repo := &fakeTasksRepo{
 		rec:       rec,
 		insertErr: fmt.Errorf("insert task: %w", domaintasks.ErrConflict),
@@ -371,7 +361,7 @@ func TestSubmit_LedgerConflict(t *testing.T) {
 	}
 	ob := &fakeOutbox{rec: rec}
 	c := newTestCommander(t, repo, ob, &fakeTx{rec: rec},
-		&fakeIdempStore{rec: rec}, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeIdempStore{rec: rec}, uuid.NewV7(), time.Now().UTC())
 
 	_, _, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{"a":2}`), IdempotencyKey: "k-1",
@@ -389,7 +379,7 @@ func TestSubmit_InvalidKeyIsRejected(t *testing.T) {
 	// is not the HTTP API gets the domain's error here, before anything runs.
 	rec := &recorder{}
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-		&fakeIdempStore{rec: rec}, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeIdempStore{rec: rec}, uuid.NewV7(), time.Now().UTC())
 
 	_, _, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{}`), IdempotencyKey: "ключ",
@@ -407,7 +397,7 @@ func TestSubmit_CacheFailureFallsThrough(t *testing.T) {
 	repo := &fakeTasksRepo{rec: rec}
 
 	c := newTestCommander(t, repo, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-		idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		idemp, uuid.NewV7(), time.Now().UTC())
 
 	got, created, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{}`), IdempotencyKey: "k-1",
@@ -424,7 +414,7 @@ func TestSubmit_WarmsCacheAfterCommit(t *testing.T) {
 	// advertises an id a rollback would erase. Asserting the ORDER is what
 	// makes it a test rather than a coincidence.
 	rec := &recorder{}
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	idemp := &fakeIdempStore{rec: rec}
 
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec},
@@ -451,7 +441,7 @@ func TestSubmit_WarmFailureIsSoft(t *testing.T) {
 	idemp := &fakeIdempStore{rec: rec, recordErr: errors.New("READONLY replica")}
 
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec},
-		&fakeTx{rec: rec}, idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeTx{rec: rec}, idemp, uuid.NewV7(), time.Now().UTC())
 
 	got, created, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{}`), IdempotencyKey: "k-1",
@@ -470,10 +460,10 @@ func TestSubmit_StaleCacheMismatchIsNotAConflict(t *testing.T) {
 	ledger := domaintasks.IdempotencyRecord{TaskID: existing.ID(), Fingerprint: fingerprint(t, `{"a":2}`)}
 	repo := &fakeTasksRepo{rec: rec, stored: existing, ledger: ledger}
 	idemp := &fakeIdempStore{rec: rec, hit: true, hitRec: domaintasks.IdempotencyRecord{
-		TaskID: uuid.Must(uuid.NewV7()), Fingerprint: fingerprint(t, `{"a":1}`),
+		TaskID: uuid.NewV7(), Fingerprint: fingerprint(t, `{"a":1}`),
 	}}
 	c := newTestCommander(t, repo, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-		idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		idemp, uuid.NewV7(), time.Now().UTC())
 
 	got, created, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{"a":2}`), IdempotencyKey: "k-1",
@@ -489,10 +479,10 @@ func TestSubmit_StaleCacheTheLedgerNeverSawCreates(t *testing.T) {
 	// The cache outlived the ledger entirely. The key is free, so the submit
 	// creates, and the warm after commit overwrites the stale entry.
 	rec := &recorder{}
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	repo := &fakeTasksRepo{rec: rec, ledgerErr: fmt.Errorf("read: %w", domaintasks.ErrNotFound)}
 	idemp := &fakeIdempStore{rec: rec, hit: true, hitRec: domaintasks.IdempotencyRecord{
-		TaskID: uuid.Must(uuid.NewV7()), Fingerprint: fingerprint(t, `{"a":1}`),
+		TaskID: uuid.NewV7(), Fingerprint: fingerprint(t, `{"a":1}`),
 	}}
 	c := newTestCommander(t, repo, &fakeOutbox{rec: rec}, &fakeTx{rec: rec}, idemp, id, time.Now().UTC())
 
@@ -518,10 +508,10 @@ func TestSubmit_LedgerReadFailureLeavesTheTransactionToDecide(t *testing.T) {
 		insertErr: fmt.Errorf("insert task: %w", domaintasks.ErrConflict),
 	}
 	idemp := &fakeIdempStore{rec: rec, hit: true, hitRec: domaintasks.IdempotencyRecord{
-		TaskID: uuid.Must(uuid.NewV7()), Fingerprint: fingerprint(t, `{"a":1}`),
+		TaskID: uuid.NewV7(), Fingerprint: fingerprint(t, `{"a":1}`),
 	}}
 	c := newTestCommander(t, repo, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-		idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		idemp, uuid.NewV7(), time.Now().UTC())
 
 	_, _, err := c.Submit(t.Context(), SubmitCommand{
 		Handler: "echo", Payload: json.RawMessage(`{"a":2}`), IdempotencyKey: "k-1",
@@ -538,7 +528,7 @@ func TestSubmit_InvalidPayloadIsRejected(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			rec := &recorder{}
 			c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
-				&fakeIdempStore{rec: rec}, uuid.Must(uuid.NewV7()), time.Now().UTC())
+				&fakeIdempStore{rec: rec}, uuid.NewV7(), time.Now().UTC())
 
 			_, _, err := c.Submit(t.Context(), SubmitCommand{
 				Handler: "echo", Payload: json.RawMessage(`{"a":"\u0000"}`), IdempotencyKey: key,
@@ -558,7 +548,7 @@ func TestSubmit_ClockIsTruncatedToTheColumn(t *testing.T) {
 	clock := time.Date(2026, 11, 5, 12, 0, 0, 123456789, time.UTC)
 	want := time.Date(2026, 11, 5, 12, 0, 0, 123456000, time.UTC)
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, ob, &fakeTx{rec: rec},
-		&fakeIdempStore{rec: rec}, uuid.Must(uuid.NewV7()), clock)
+		&fakeIdempStore{rec: rec}, uuid.NewV7(), clock)
 
 	got, _, err := c.Submit(t.Context(), SubmitCommand{Handler: "echo", Payload: json.RawMessage(`{}`)})
 	require.NoError(t, err)
@@ -579,7 +569,7 @@ func TestSubmit_WarmSurvivesTheClientLeaving(t *testing.T) {
 	defer cancel()
 
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec},
-		&fakeTx{rec: rec}, idemp, uuid.Must(uuid.NewV7()), time.Now().UTC())
+		&fakeTx{rec: rec}, idemp, uuid.NewV7(), time.Now().UTC())
 	c.tx = cancelAfterCommit{inner: c.tx, cancel: cancel}
 
 	_, created, err := c.Submit(ctx, SubmitCommand{
@@ -609,7 +599,7 @@ func TestSubmit_WarmFailureLogsFlatAttributes(t *testing.T) {
 	// lost the one field an operator needs from this line.
 	rec := &recorder{}
 	var logs bytes.Buffer
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	idemp := &fakeIdempStore{rec: rec, recordErr: errors.New("READONLY replica")}
 	c := newTestCommander(t, &fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec},
 		&fakeTx{rec: rec}, idemp, id, time.Now().UTC())

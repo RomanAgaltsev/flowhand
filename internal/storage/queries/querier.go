@@ -7,7 +7,7 @@ package queries
 import (
 	"context"
 
-	"github.com/google/uuid"
+	"uuid"
 )
 
 type Querier interface {

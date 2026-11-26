@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/leanovate/gopter"
 	"github.com/leanovate/gopter/gen"
 	"github.com/leanovate/gopter/prop"
@@ -78,7 +78,7 @@ func applyAll(task *Task, methods []string, now time.Time) {
 // each property starts from an empty buffer and a known model state.
 func newPropTask(t *testing.T, now time.Time) Task {
 	t.Helper()
-	task, err := Submit(uuid.Must(uuid.NewV7()), Handler{name: "echo"}, 0,
+	task, err := Submit(uuid.NewV7(), Handler{name: "echo"}, 0,
 		json.RawMessage(`{}`), propMaxAttempts, now)
 	require.NoError(t, err)
 	drain(&task)

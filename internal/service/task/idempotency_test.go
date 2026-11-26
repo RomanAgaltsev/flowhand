@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -184,11 +184,11 @@ func TestSubmit_BlackholedRedisStillCreates(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, rdb.Close()) })
 
 	rec := &recorder{}
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	c := NewCommander(&fakeTasksRepo{rec: rec}, &fakeOutbox{rec: rec}, &fakeTx{rec: rec},
 		NewRedisIdempotencyStore(rdb, slog.New(slog.DiscardHandler)), fakeCatalog{},
 		slog.New(slog.DiscardHandler))
-	c.newID = func() (uuid.UUID, error) { return id, nil }
+	c.newID = func() uuid.UUID { return id }
 
 	start := time.Now()
 	got, created, err := c.Submit(t.Context(), SubmitCommand{

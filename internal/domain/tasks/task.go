@@ -9,8 +9,7 @@ import (
 	"math"
 	"slices"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"github.com/RomanAgaltsev/flowhand/internal/domain"
 )

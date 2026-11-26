@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace"
@@ -32,7 +32,7 @@ func submitted(t *testing.T) domaintasks.Task {
 	handler, err := domaintasks.NewHandler("echo", fakeCatalog{})
 	require.NoError(t, err)
 	task, err := domaintasks.Submit(
-		uuid.Must(uuid.NewV7()), handler, 0, json.RawMessage(`{"msg":"hi"}`), 25,
+		uuid.NewV7(), handler, 0, json.RawMessage(`{"msg":"hi"}`), 25,
 		time.Now().UTC().Truncate(time.Microsecond),
 	)
 	require.NoError(t, err)

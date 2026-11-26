@@ -17,8 +17,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -74,7 +74,7 @@ func run() error {
 	// the second must replay it and come back with the same task ID. Scoping
 	// the keys to this process run keeps repeated `task demo` invocations from
 	// colliding with rows left by earlier ones.
-	runID := uuid.NewString()
+	runID := uuid.New().String()
 
 	slog.Info("submitting", "endpoint", endpoint, "interval", interval, "run_id", runID)
 

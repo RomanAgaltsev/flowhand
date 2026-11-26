@@ -3,8 +3,7 @@ package task
 import (
 	"fmt"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"github.com/RomanAgaltsev/flowhand/internal/generic/cache"
 )

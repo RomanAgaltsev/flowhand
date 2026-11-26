@@ -52,7 +52,7 @@ paths:
         - in: path
           name: id
           required: true
-          schema: { type: string, format: uuid }
+          schema: { type: string, format: uuid, x-ogen-type: uuid.UUID }
       responses:
         "200":
           description: Task state
@@ -98,7 +98,7 @@ components:
       type: object
       required: [id, status, created_at]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, x-ogen-type: uuid.UUID}
         status:
           type: string
           description: >
@@ -131,4 +131,4 @@ components:
         - type: object
           required: [existing_task_id]
           properties:
-            existing_task_id: { type: string, format: uuid }
+            existing_task_id: { type: string, format: uuid, x-ogen-type: uuid.UUID }

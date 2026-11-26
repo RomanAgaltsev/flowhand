@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -35,7 +35,7 @@ func submitted(t *testing.T, id uuid.UUID, payload json.RawMessage, now time.Tim
 func TestToDomain(t *testing.T) {
 	t.Parallel()
 
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	key := "idem-1"
 	createdAt := time.Now().UTC().Truncate(time.Microsecond)
 
@@ -67,7 +67,7 @@ func TestToDomain(t *testing.T) {
 func TestToRow(t *testing.T) {
 	t.Parallel()
 
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	key, err := domaintasks.NewIdempotencyKey("idem-1")
 	require.NoError(t, err)
 	createdAt := time.Now()
@@ -94,7 +94,7 @@ func TestToRow(t *testing.T) {
 func TestToRowWithoutIdempotencyKey(t *testing.T) {
 	t.Parallel()
 
-	task := submitted(t, uuid.Must(uuid.NewV7()), json.RawMessage(`{}`), time.Now())
+	task := submitted(t, uuid.NewV7(), json.RawMessage(`{}`), time.Now())
 
 	params := toRow(task, nil, nil)
 
@@ -104,7 +104,7 @@ func TestToRowWithoutIdempotencyKey(t *testing.T) {
 func TestMapperRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	createdAt := time.Now().UTC().Truncate(time.Microsecond)
 	want := submitted(t, id, json.RawMessage(`{"msg":"hi"}`), createdAt)
 
@@ -142,13 +142,13 @@ func TestMapperRoundTrip(t *testing.T) {
 func TestMapperRoundTripCarriesAttempts(t *testing.T) {
 	t.Parallel()
 
-	id := uuid.Must(uuid.NewV7())
+	id := uuid.NewV7()
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
 	task := submitted(t, id, json.RawMessage(`{}`), now)
-	require.NoError(t, task.Start(uuid.Must(uuid.NewV7()), "worker-1", now.Add(time.Minute), now))
+	require.NoError(t, task.Start(uuid.NewV7(), "worker-1", now.Add(time.Minute), now))
 	require.NoError(t, task.ScheduleRetry("timeout", "deadline exceeded", now.Add(time.Minute), now))
-	require.NoError(t, task.Start(uuid.Must(uuid.NewV7()), "worker-2", now.Add(2*time.Minute), now))
+	require.NoError(t, task.Start(uuid.NewV7(), "worker-2", now.Add(2*time.Minute), now))
 
 	rows := toAttemptRows(task)
 	require.Len(t, rows, 2)
@@ -307,7 +307,7 @@ func TestLeaseEpochRoundTripsThroughTheRow(t *testing.T) {
 // corrupt exactly one field and know that field is what the error is about.
 func validRow() queries.Task {
 	return queries.Task{
-		ID:          uuid.Must(uuid.NewV7()),
+		ID:          uuid.NewV7(),
 		Status:      string(domaintasks.StatusPending),
 		Handler:     "echo",
 		Payload:     []byte(`{}`),

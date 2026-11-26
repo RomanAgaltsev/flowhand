@@ -8,8 +8,7 @@ import (
 	"log/slog"
 	"slices"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	domaintasks "github.com/RomanAgaltsev/flowhand/internal/domain/tasks"
 )
@@ -48,7 +47,7 @@ type Commander struct {
 	catalog domaintasks.HandlerCatalog
 	log     *slog.Logger
 	now     func() time.Time
-	newID   func() (uuid.UUID, error)
+	newID   func() uuid.UUID
 }
 
 // NewCommander wires the write side over its persistence ports, with the real
@@ -243,10 +242,7 @@ func (c *Commander) Submit(ctx context.Context, cmd SubmitCommand) (domaintasks.
 		}
 	}
 
-	id, err := c.newID()
-	if err != nil {
-		return domaintasks.Task{}, false, fmt.Errorf("new id: %w", err)
-	}
+	id := c.newID()
 
 	// UTC strips the monotonic reading; Truncate drops what timestamptz cannot
 	// store, so the aggregate, its events and the row all agree on the instant.

@@ -5,9 +5,9 @@ package oas
 import (
 	"net/http"
 	"net/url"
+	uuid2 "uuid"
 
 	"github.com/go-faster/errors"
-	"github.com/google/uuid"
 	"github.com/ogen-go/ogen/conv"
 	"github.com/ogen-go/ogen/middleware"
 	"github.com/ogen-go/ogen/ogenerrors"
@@ -17,7 +17,7 @@ import (
 
 // GetTaskParams is parameters of getTask operation.
 type GetTaskParams struct {
-	ID uuid.UUID
+	ID uuid2.UUID
 }
 
 func unpackGetTaskParams(packed middleware.Parameters) (params GetTaskParams) {
@@ -26,7 +26,7 @@ func unpackGetTaskParams(packed middleware.Parameters) (params GetTaskParams) {
 			Name: "id",
 			In:   "path",
 		}
-		params.ID = packed[key].(uuid.UUID)
+		params.ID = packed[key].(uuid2.UUID)
 	}
 	return params
 }
@@ -56,7 +56,7 @@ func decodeGetTaskParams(args [1]string, argsEscaped bool, r *http.Request) (par
 					return err
 				}
 
-				c, err := conv.ToUUID(val)
+				c, err := conv.ToText[uuid2.UUID](val)
 				if err != nil {
 					return err
 				}

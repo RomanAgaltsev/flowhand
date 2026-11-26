@@ -5,8 +5,7 @@ import (
 	"encoding/json"
 	"slices"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // FromPersistence rebuilds an aggregate from stored state. It assigns fields

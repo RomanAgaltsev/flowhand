@@ -8,8 +8,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/trace"
@@ -36,7 +36,7 @@ func submitted(t *testing.T, payload json.RawMessage) domaintasks.Task {
 	handler, err := domaintasks.NewHandler("echo", fakeCatalog{})
 	require.NoError(t, err)
 	task, err := domaintasks.Submit(
-		uuid.Must(uuid.NewV7()), handler, 0, payload, 25,
+		uuid.NewV7(), handler, 0, payload, 25,
 		time.Now().UTC().Truncate(time.Microsecond),
 	)
 	require.NoError(t, err)
@@ -110,7 +110,7 @@ func TestRepo_GetMissingIsErrNotFound(t *testing.T) {
 	pool := pgtest.Postgres(t)
 	repo := repotasks.New(txmgr.New(pool))
 
-	_, err := repo.Get(t.Context(), uuid.Must(uuid.NewV7()))
+	_, err := repo.Get(t.Context(), uuid.NewV7())
 	require.ErrorIs(t, err, domaintasks.ErrNotFound)
 
 	echo := domaintasks.HandlerFromPersistence("echo")
@@ -388,7 +388,7 @@ func TestRepo_PersistTransition_LeavesErrorStackAlone(t *testing.T) {
 	now := time.Now().UTC()
 	got, err := repo.GetForUpdate(ctx, tt.ID())
 	require.NoError(t, err)
-	require.NoError(t, got.Start(uuid.Must(uuid.NewV7()), "w1", now.Add(time.Minute), now))
+	require.NoError(t, got.Start(uuid.NewV7(), "w1", now.Add(time.Minute), now))
 	rows, err := repo.PersistTransition(ctx, got, 1)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, rows)
