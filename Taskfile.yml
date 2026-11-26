@@ -3,12 +3,10 @@ version: "3"
 vars:
   GO_VERSION: '1.27.2'
   GOLANGCI_LINT_VERSION: 'v2.15.0'
-  GCI_VERSION: 'v0.14.0'
-  GOFUMPT_VERSION: 'v0.12.0'
   BUF_VERSION: '1.74.0'
   PROTOC_GEN_GO_VERSION: 'v1.36.12'
   PROTOC_GEN_GO_GRPC_VERSION: 'v1.6.2'
-  OGEN_VERSION: 'v1.24.0'
+  OGEN_VERSION: 'v1.25.0'
   GOOSE_VERSION: 'v3.29.0'
   SQLC_VERSION: 'v1.31.1'
   GOVULNCHECK_VERSION: 'v1.9.0'
@@ -17,8 +15,6 @@ vars:
   BIN_DIR: '{{.ROOT_DIR | replace "\\" "/"}}/bin'
   EXE_EXT: '{{if eq OS "windows"}}.exe{{end}}'
   GOLANGCI_LINT: '{{.BIN_DIR}}/golangci-lint{{.EXE_EXT}}'
-  GCI: '{{.BIN_DIR}}/gci{{.EXE_EXT}}'
-  GOFUMPT: '{{.BIN_DIR}}/gofumpt{{.EXE_EXT}}'
   BUF: '{{.BIN_DIR}}/buf{{.EXE_EXT}}'
   PROTOC_GEN_GO: '{{.BIN_DIR}}/protoc-gen-go{{.EXE_EXT}}'
   PROTOC_GEN_GO_GRPC: '{{.BIN_DIR}}/protoc-gen-go-grpc{{.EXE_EXT}}'
@@ -27,19 +23,6 @@ vars:
   SQLC: '{{.BIN_DIR}}/sqlc{{.EXE_EXT}}'
   GOVULNCHECK: '{{.BIN_DIR}}/govulncheck{{.EXE_EXT}}'
   GO_ARCH_LINT: '{{.BIN_DIR}}/go-arch-lint{{.EXE_EXT}}'
-
-
-  # Trees the formatters must never touch. gofumpt and gci happily reformat
-  # generated code; the change then sits in the working tree until the next
-  # `task generate` reverts it, so the churn lands in unrelated commits and the
-  # diff of a real change is buried under it.
-  #
-  # These are the three generator outputs: buf (api/proto/gen, see buf.gen.yaml),
-  # ogen (internal/api/oas) and sqlc (internal/storage/queries, see sqlc.yaml).
-  # Add a path here whenever a new generator is wired up.
-  #
-  # `*/mocks/*` is kept for the day mocks are generated; it matches nothing today.
-  FMT_EXCLUDES: "! -path '*/api/proto/gen/*' ! -path '*/internal/api/oas/*' ! -path '*/internal/storage/queries/*' ! -path '*/mocks/*'"
 
   MODULE: github.com/RomanAgaltsev/flowhand
   BIN: bin/flowhand{{.EXE_EXT}}
@@ -59,17 +42,6 @@ vars:
     -w /src {{.GO_IMAGE}}
 
 tasks:
-  formatters:install:
-    desc: install gofumpt and gci
-    cmds:
-      - echo 'installing gofumpt...'
-      - GOBIN={{.BIN_DIR}} go install mvdan.cc/gofumpt@{{.GOFUMPT_VERSION}}
-      - echo 'installing gci...'
-      - GOBIN={{.BIN_DIR}} go install github.com/daixiang0/gci@{{.GCI_VERSION}}
-    status:
-      - ls {{.GOFUMPT}} >/dev/null 2>&1
-      - ls {{.GCI}} >/dev/null 2>&1
-
   golangci-lint:install:
     desc: install golangci-lint
     cmds:
@@ -136,13 +108,11 @@ tasks:
     deps: [formatters:install, golangci-lint:install, buf:install, proto:install-plugins, ogen:install, goose:install, sqlc:install, go-arch-lint:install]
 
   format:
-    desc: format code (gofumpt + gci)
-    deps: [formatters:install]
+    desc: format code (golangci-lint fmt - gofumpt + goimports, the formatters lint checks)
+    deps: [golangci-lint:install]
     cmds:
-      - echo 'formatting code with gofumpt...'
-      - bash -c "find . -type f -name '*.go' {{.FMT_EXCLUDES}} -exec {{.GOFUMPT}} -extra -w {} +"
-      - echo 'sorting imports with gci...'
-      - bash -c "find . -type f -name '*.go' {{.FMT_EXCLUDES}} -exec {{.GCI}} write -s standard -s default -s 'prefix(github.com/RomanAgaltsev/flowhand)' {} +"
+      - '{{.GOLANGCI_LINT}} fmt ./... --config=.golangci.yml'
+
 
   lint:
     desc: run golangci-lint

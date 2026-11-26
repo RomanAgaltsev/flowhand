@@ -84,6 +84,13 @@ linters:
           deny:
             - pkg: "github.com/jackc/pgx/v5"
               desc: "pgx may only be imported by storage and repository layers"
+        stdlib-uuid:
+          list-mode: lax
+          files:
+            - "$all"
+          deny:
+            - pkg: "github.com/google/uuid"
+              desc: "use the standard library uuid package (Go 1.27+)"
     exhaustive:
       # A switch with a default IS exhaustive: task.go's IsTerminal lists the
       # terminal set and defaults everything else to false, deliberately.
@@ -108,3 +115,11 @@ formatters:
   enable:
     - gofumpt
     - goimports
+  settings:
+    gofumpt:
+      extra:              # what `gofumpt -extra` did; `extra-rules: true` is deprecated
+        group-params: true
+        clothe-returns: true
+    goimports:
+      local-prefixes:     # gci's third group: prefix(github.com/RomanAgaltsev/flowhand)
+        - github.com/RomanAgaltsev/flowhand
