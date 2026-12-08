@@ -1,16 +1,16 @@
 version: "3"
 
 vars:
-  GO_VERSION: '1.27.2'
+  GO_VERSION: '1.27.4'
   GOLANGCI_LINT_VERSION: 'v2.15.0'
-  BUF_VERSION: '1.74.0'
+  BUF_VERSION: '1.76.0'
   PROTOC_GEN_GO_VERSION: 'v1.36.12'
   PROTOC_GEN_GO_GRPC_VERSION: 'v1.6.2'
-  OGEN_VERSION: 'v1.25.0'
-  GOOSE_VERSION: 'v3.29.0'
+  OGEN_VERSION: 'v1.27.0'
+  GOOSE_VERSION: 'v3.30.2'
   SQLC_VERSION: 'v1.31.1'
-  GOVULNCHECK_VERSION: 'v1.9.0'
-  GO_ARCH_LINT_VERSION: 'v1.19.0'
+  GOVULNCHECK_VERSION: 'v1.10.0'
+  GO_ARCH_LINT_VERSION: 'v1.19.3'
 
   BIN_DIR: '{{.ROOT_DIR | replace "\\" "/"}}/bin'
   EXE_EXT: '{{if eq OS "windows"}}.exe{{end}}'
@@ -105,14 +105,13 @@ tasks:
 
   setup:
     desc: install all tools
-    deps: [formatters:install, golangci-lint:install, buf:install, proto:install-plugins, ogen:install, goose:install, sqlc:install, go-arch-lint:install]
+    deps: [golangci-lint:install, buf:install, proto:install-plugins, ogen:install, goose:install, sqlc:install, govulncheck:install, go-arch-lint:install]
 
   format:
     desc: format code (golangci-lint fmt - gofumpt + goimports, the formatters lint checks)
     deps: [golangci-lint:install]
     cmds:
       - '{{.GOLANGCI_LINT}} fmt ./... --config=.golangci.yml'
-
 
   lint:
     desc: run golangci-lint
