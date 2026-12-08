@@ -55,15 +55,17 @@ linters:
               desc: "API layer must not import sqlc; go through service"
             - pkg: "github.com/RomanAgaltsev/flowhand/internal/repository/..."
               desc: "API layer must not import repositories; go through service"
-        service-layer:
+        service-and-worker-layers:
           list-mode: lax
           files:
             - "**/internal/service/**/*.go"
+            - "**/internal/worker/**/*.go"
           deny:
             - pkg: "github.com/jackc/pgx/v5"
-              desc: "Service must not import pgx; use TxRunner + repository ports"
+              desc: "Service and worker code must access persistence through ports"
             - pkg: "github.com/RomanAgaltsev/flowhand/internal/storage/queries"
-              desc: "Service must not import sqlc"
+              desc: "Generated sqlc queries belong in the persistence layer"
+
         domain-layer:
           list-mode: lax
           files:

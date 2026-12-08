@@ -89,6 +89,9 @@ components:
   # below, for the same reason the _test.go files are.
   pgtest: { in: testutil/pgtest }
 
+  worker: { in: worker }
+  worker-handlers: { in: worker/handlers }
+
 deps:
   # The composition root is the one component allowed to see every layer at
   # once — that is what makes it the composition root.
@@ -103,6 +106,8 @@ deps:
       - repository-outbox
       - storage
       - txmgr
+      - worker
+      - worker-handlers
 
   server:
     mayDependOn: [api, oas, config]
@@ -150,6 +155,9 @@ deps:
   # Leaves — deliberately absent from deps, which denies them every internal
   # dependency: domain, oas, queries, client, config, generic-cache.
   # Do NOT "fix" this by adding `mayDependOn: []`; see the header note.
+
+  worker: { mayDependOn: [domain-tasks] }
+  worker-handlers: { mayDependOn: [worker] }
 
 excludeFiles:
   - '^.*_test\.go$' # tests may cross layers; production code may not

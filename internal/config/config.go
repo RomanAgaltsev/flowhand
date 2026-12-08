@@ -24,6 +24,7 @@ type Config struct {
 	Redis   Redis  `koanf:"redis"`
 	Cache   Cache  `koanf:"cache"`
 	Obs     Obs    `koanf:"obs"`
+	Worker  Worker `koanf:"worker"`
 }
 
 // HTTP holds the HTTP server settings.
@@ -65,6 +66,13 @@ type Obs struct {
 	ServiceName  string `koanf:"service_name"`
 }
 
+// Worker holds the settings used to register task handlers at startup.
+type Worker struct {
+	DefaultCap     int           `koanf:"default_cap"`
+	DefaultTimeout time.Duration `koanf:"default_timeout"`
+	DevOnly        bool          `koanf:"dev_only"`
+}
+
 // Load resolves configuration from defaults, an optional YAML file, environment
 // variables and flags, in ascending order of precedence.
 func Load(path string, flags *pflag.FlagSet) (*Config, error) {
@@ -72,25 +80,28 @@ func Load(path string, flags *pflag.FlagSet) (*Config, error) {
 
 	// 1. Defaults (lowest precedence).
 	err := k.Load(confmap.Provider(map[string]any{
-		"env":                   "dev",
-		"version":               "dev",
-		"http.addr":             ":8080",
-		"http.shutdown_timeout": "10s",
-		"db.dsn":                "",
-		"db.max_conns":          10,
-		"db.min_conns":          2,
-		"db.max_conn_lifetime":  "1h", // never 0: pgxpool reads that as "expire immediately"
-		"redis.addr":            "localhost:6379",
-		"redis.dial_timeout":    "250ms",
-		"redis.read_timeout":    "100ms",
-		"redis.write_timeout":   "100ms",
-		"redis.pool_timeout":    "100ms",
-		"cache.capacity":        10000,
-		"cache.ttl":             "5m",
-		"obs.log_level":         "info",
-		"obs.log_format":        "json",
-		"obs.otlp_endpoint":     "localhost:4317",
-		"obs.service_name":      "flowhand",
+		"env":                    "dev",
+		"version":                "dev",
+		"http.addr":              ":8080",
+		"http.shutdown_timeout":  "10s",
+		"db.dsn":                 "",
+		"db.max_conns":           10,
+		"db.min_conns":           2,
+		"db.max_conn_lifetime":   "1h", // never 0: pgxpool reads that as "expire immediately"
+		"redis.addr":             "localhost:6379",
+		"redis.dial_timeout":     "250ms",
+		"redis.read_timeout":     "100ms",
+		"redis.write_timeout":    "100ms",
+		"redis.pool_timeout":     "100ms",
+		"cache.capacity":         10000,
+		"cache.ttl":              "5m",
+		"obs.log_level":          "info",
+		"obs.log_format":         "json",
+		"obs.otlp_endpoint":      "localhost:4317",
+		"obs.service_name":       "flowhand",
+		"worker.default_cap":     4,
+		"worker.default_timeout": "1m",
+		"worker.dev_only":        false,
 	}, "."), nil)
 	if err != nil {
 		return nil, err
@@ -188,6 +199,11 @@ func Load(path string, flags *pflag.FlagSet) (*Config, error) {
 			LogFormat:    k.String("obs.log_format"),
 			OTLPEndpoint: k.String("obs.otlp_endpoint"),
 			ServiceName:  k.String("obs.service_name"),
+		},
+		Worker: Worker{
+			DefaultCap:     k.Int("worker.default_cap"),
+			DefaultTimeout: k.Duration("worker.default_timeout"),
+			DevOnly:        k.Bool("worker.dev_only"),
 		},
 	}, nil
 }
