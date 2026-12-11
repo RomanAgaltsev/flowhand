@@ -74,7 +74,9 @@ var serverCmd = &cobra.Command{
 			slog.Default(),
 		)
 
-		return server.Run(ctx, cfg, h, reg)
+		return serveBoth(ctx, mustString(cmd, "dispatch-addr"), cfg.HTTP.ShutdownTimeout, func(c context.Context) error {
+			return server.Run(c, cfg, h, reg)
+		})
 	},
 }
 

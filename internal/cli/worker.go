@@ -13,7 +13,7 @@ import (
 
 var workerCmd = &cobra.Command{
 	Use:   "worker",
-	Short: "Initialize the worker and show its registered handlers",
+	Short: "Run a worker and dispatch registered handlers",
 	RunE: func(cmd *cobra.Command, _ []string) error {
 		cfg, err := config.Load(mustString(cmd, "config"), cmd.Flags())
 		if err != nil {
@@ -49,6 +49,20 @@ var workerCmd = &cobra.Command{
 				}
 			}
 		}
-		return nil
+		var names []string
+		for _, entry := range specs {
+			if dispatcher.Has(entry.Name) {
+				names = append(names, entry.Name)
+			}
+		}
+		n, err := cmd.Flags().GetInt("executors")
+		if err != nil {
+			return err
+		}
+		q, err := cmd.Flags().GetInt("queue")
+		if err != nil {
+			return err
+		}
+		return runCatalogWorker(cmd.Context(), mustString(cmd, "dispatch-addr"), mustString(cmd, "worker-id"), names, n, q, dispatcher)
 	},
 }

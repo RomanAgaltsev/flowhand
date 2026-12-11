@@ -1,0 +1,86 @@
+syntax = "proto3";
+package flowhand.v1;
+option go_package = "github.com/RomanAgaltsev/flowhand/api/proto/gen/flowhand/v1;flowhandv1";
+
+service DispatchService {
+    rpc Stream(stream StreamRequest) returns (stream StreamResponse);
+    rpc Control(ControlRequest) returns (stream ControlResponse);
+}
+
+message ControlRequest {
+    string worker_id = 1;
+    string session_id = 2;
+}
+
+message ControlResponse {
+    oneof kind {
+        ControlReady ready = 1;
+        CancelTask cancel = 2;
+    }
+}
+
+message ControlReady {}
+
+message StreamRequest {
+  oneof kind {
+      Register register = 1;
+      Heartbeat heartbeat = 2;
+      Result result = 3;
+      AttemptReady attempt_ready = 4;
+  }
+}
+
+message StreamResponse {
+    oneof kind {
+        DispatchTask dispatch = 1;
+        Drain drain = 2;
+    }
+}
+
+message Register {
+    string worker_id = 1;
+    repeated string handlers = 2;
+    string session_id = 3;
+}
+
+message DispatchTask {
+  string task_id = 1;
+  string attempt_id = 2;
+  uint64 lease_epoch = 3;
+  string handler = 4;
+  bytes payload = 5;
+  uint32 attempt = 6;
+  map<string,string> trace_context = 7;
+}
+
+message Heartbeat {
+    string task_id = 1;
+    string attempt_id = 2;
+    uint64 lease_epoch = 3;
+    optional float progress_pct = 4;
+}
+
+message Result {
+  string task_id = 1;
+  string attempt_id = 2;
+  uint64 lease_epoch = 3;
+  bool success = 4;
+  bytes body = 5;
+  string error_class = 6;
+  string error_message = 7;
+  string error_stack = 8;
+}
+
+message AttemptReady {
+    string task_id = 1;
+    string attempt_id = 2;
+    uint64 lease_epoch = 3;
+}
+
+message Drain {}
+
+message CancelTask {
+    string task_id = 1;
+    string attempt_id = 2;
+    uint64 lease_epoch = 3;
+}

@@ -18,7 +18,9 @@ var (
 )
 
 const appendOutboxBatch = `-- name: AppendOutboxBatch :batchexec
-INSERT INTO outbox_events (event_id, aggregate_id, type, envelope_ver, trace_id, payload)
+INSERT INTO outbox_events (
+    event_id, aggregate_id, type, envelope_ver, trace_id, payload
+)
 VALUES ($1, $2, $3, $4, $5, $6)
 `
 

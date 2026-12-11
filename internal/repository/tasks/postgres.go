@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"go.opentelemetry.io/otel/propagation"
 
 	domaintasks "github.com/RomanAgaltsev/flowhand/internal/domain/tasks"
 	"github.com/RomanAgaltsev/flowhand/internal/repository"
@@ -37,7 +38,16 @@ func New(r repository.Resolver) *Repo {
 // its own since the archive trigger would evaporate it on completion.
 func (r *Repo) Insert(ctx context.Context, t domaintasks.Task, claim *domaintasks.IdempotencyClaim) error {
 	q := queries.New(r.resolver.Resolve(ctx))
-	if err := q.CreateTask(ctx, toRow(t, claim, repository.TraceID(ctx))); err != nil {
+	params := toRow(t, claim, repository.TraceID(ctx))
+	carrier := propagation.MapCarrier{}
+	propagation.TraceContext{}.Inject(ctx, carrier)
+	if parent := carrier.Get("traceparent"); parent != "" {
+		params.Traceparent = &parent
+	}
+	if state := carrier.Get("tracestate"); state != "" {
+		params.Tracestate = &state
+	}
+	if err := q.CreateTask(ctx, params); err != nil {
 		return fmt.Errorf("insert task %s: %w", t.ID(), err)
 	}
 	// Empty on the submit path - a freshly-submitted task has no attempts. The

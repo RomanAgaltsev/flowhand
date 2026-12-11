@@ -4,11 +4,13 @@
 INSERT INTO tasks (
     id, idempotency_key, payload, status, handler,
     tenant_id, priority, earliest_at, attempt, max_attempts,
-    shard_id, cancel_requested, created_at, updated_at, trace_id
+    shard_id, cancel_requested, created_at, updated_at, trace_id,
+    traceparent, tracestate
 ) VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15
+    $11, $12, $13, $14, $15,
+    $16, $17
 );
 
 -- name: GetTaskByID :one
@@ -32,7 +34,9 @@ SET status = $2, earliest_at = $3, attempt = $4, updated_at = now()
 WHERE id = $1 AND lease_epoch = $5;
 
 -- name: InsertIdempotencyKey :exec
-INSERT INTO idempotency_keys (tenant_id, handler, idempotency_key, task_id, payload_hash)
+INSERT INTO idempotency_keys (
+    tenant_id, handler, idempotency_key, task_id, payload_hash
+)
 VALUES ($1, $2, $3, $4, $5);
 
 -- name: GetIdempotencyRecord :one
@@ -62,10 +66,10 @@ INSERT INTO task_attempts (
     error_class, error_message, error_stack
 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (id) DO UPDATE SET
-    status        = EXCLUDED.status,
-    finished_at   = EXCLUDED.finished_at,
-    error_class   = EXCLUDED.error_class,
-    error_message = EXCLUDED.error_message;
+    status = excluded.status,
+    finished_at = excluded.finished_at,
+    error_class = excluded.error_class,
+    error_message = excluded.error_message;
 
 -- name: ListTaskAttempts :many
 -- Ordered by attempt so the aggregate rebuilds its history in the order it
@@ -77,12 +81,15 @@ SELECT * FROM task_attempts WHERE task_id = $1 ORDER BY attempt;
 -- state change, so its latency is lock-hold time on the hot tasks row.
 -- sent/created_at take their column defaults; envelope_ver comes from
 -- domain.EnvelopeVersion on the Go side (the column is the one source).
-INSERT INTO outbox_events (event_id, aggregate_id, type, envelope_ver, trace_id, payload)
+INSERT INTO outbox_events (
+    event_id, aggregate_id, type, envelope_ver, trace_id, payload
+)
 VALUES ($1, $2, $3, $4, $5, $6);
 
 -- name: GetArchivedTaskByID :one
 -- The read fallback for a task that has reached a terminal status: the archive
--- trigger moves the row here in the same statement. Every partition's (id, finished_at)
--- primary key leads with id. id alone is not unique across partitions, so the
--- newest row wins: a future replay of a dead-lettered id must not read an old one.
+-- trigger moves the row here in the same statement.
+-- Every partition's (id, finished_at)primary key leads with id.
+-- id alone is not unique across partitions, so the newest row wins:
+-- a future replay of a dead-lettered id must not read an old one.
 SELECT * FROM tasks_archive WHERE id = $1 ORDER BY finished_at DESC LIMIT 1;

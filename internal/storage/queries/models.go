@@ -30,6 +30,8 @@ type Task struct {
 	LeaseUntil      *time.Time `json:"lease_until"`
 	LeaseEpoch      *int64     `json:"lease_epoch"`
 	TraceID         *string    `json:"trace_id"`
+	Traceparent     *string    `json:"traceparent"`
+	Tracestate      *string    `json:"tracestate"`
 }
 
 type TaskAttempt struct {
@@ -71,4 +73,6 @@ type TasksArchive struct {
 	Result          []byte     `json:"result"`
 	ResultUrl       *string    `json:"result_url"`
 	ResultSizeBytes *int64     `json:"result_size_bytes"`
+	Traceparent     *string    `json:"traceparent"`
+	Tracestate      *string    `json:"tracestate"`
 }

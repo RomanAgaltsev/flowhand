@@ -60,6 +60,7 @@ linters:
           files:
             - "**/internal/service/**/*.go"
             - "**/internal/worker/**/*.go"
+            - "**/internal/transport/dispatch/*.go"
           deny:
             - pkg: "github.com/jackc/pgx/v5"
               desc: "Service and worker code must access persistence through ports"

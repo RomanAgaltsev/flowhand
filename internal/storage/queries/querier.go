@@ -21,9 +21,10 @@ type Querier interface {
 	// response to a submit and a later read of the same row must agree.
 	CreateTask(ctx context.Context, arg CreateTaskParams) error
 	// The read fallback for a task that has reached a terminal status: the archive
-	// trigger moves the row here in the same statement. Every partition's (id, finished_at)
-	// primary key leads with id. id alone is not unique across partitions, so the
-	// newest row wins: a future replay of a dead-lettered id must not read an old one.
+	// trigger moves the row here in the same statement.
+	// Every partition's (id, finished_at)primary key leads with id.
+	// id alone is not unique across partitions, so the newest row wins:
+	// a future replay of a dead-lettered id must not read an old one.
 	GetArchivedTaskByID(ctx context.Context, id uuid.UUID) (TasksArchive, error)
 	// The ledger replay: what a key resolves to once its insert has collided.
 	// Keyed by the full primary key, so the read is scoped exactly as the gate is.

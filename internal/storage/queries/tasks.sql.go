@@ -55,11 +55,13 @@ const createTask = `-- name: CreateTask :exec
 INSERT INTO tasks (
     id, idempotency_key, payload, status, handler,
     tenant_id, priority, earliest_at, attempt, max_attempts,
-    shard_id, cancel_requested, created_at, updated_at, trace_id
+    shard_id, cancel_requested, created_at, updated_at, trace_id,
+    traceparent, tracestate
 ) VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10,
-    $11, $12, $13, $14, $15
+    $11, $12, $13, $14, $15,
+    $16, $17
 )
 `
 
@@ -79,6 +81,8 @@ type CreateTaskParams struct {
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 	TraceID         *string   `json:"trace_id"`
+	Traceparent     *string   `json:"traceparent"`
+	Tracestate      *string   `json:"tracestate"`
 }
 
 // Every value comes from the aggregate, created_at and status included: the
@@ -100,18 +104,21 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) error {
 		arg.CreatedAt,
 		arg.UpdatedAt,
 		arg.TraceID,
+		arg.Traceparent,
+		arg.Tracestate,
 	)
 	return err
 }
 
 const getArchivedTaskByID = `-- name: GetArchivedTaskByID :one
-SELECT id, idempotency_key, payload, status, created_at, handler, tenant_id, priority, earliest_at, attempt, max_attempts, shard_id, cancel_requested, updated_at, started_at, worker_id, lease_until, lease_epoch, trace_id, finished_at, result, result_url, result_size_bytes FROM tasks_archive WHERE id = $1 ORDER BY finished_at DESC LIMIT 1
+SELECT id, idempotency_key, payload, status, created_at, handler, tenant_id, priority, earliest_at, attempt, max_attempts, shard_id, cancel_requested, updated_at, started_at, worker_id, lease_until, lease_epoch, trace_id, finished_at, result, result_url, result_size_bytes, traceparent, tracestate FROM tasks_archive WHERE id = $1 ORDER BY finished_at DESC LIMIT 1
 `
 
 // The read fallback for a task that has reached a terminal status: the archive
-// trigger moves the row here in the same statement. Every partition's (id, finished_at)
-// primary key leads with id. id alone is not unique across partitions, so the
-// newest row wins: a future replay of a dead-lettered id must not read an old one.
+// trigger moves the row here in the same statement.
+// Every partition's (id, finished_at)primary key leads with id.
+// id alone is not unique across partitions, so the newest row wins:
+// a future replay of a dead-lettered id must not read an old one.
 func (q *Queries) GetArchivedTaskByID(ctx context.Context, id uuid.UUID) (TasksArchive, error) {
 	row := q.db.QueryRow(ctx, getArchivedTaskByID, id)
 	var i TasksArchive
@@ -139,6 +146,8 @@ func (q *Queries) GetArchivedTaskByID(ctx context.Context, id uuid.UUID) (TasksA
 		&i.Result,
 		&i.ResultUrl,
 		&i.ResultSizeBytes,
+		&i.Traceparent,
+		&i.Tracestate,
 	)
 	return i, err
 }
@@ -169,7 +178,7 @@ func (q *Queries) GetIdempotencyRecord(ctx context.Context, arg GetIdempotencyRe
 }
 
 const getTaskByID = `-- name: GetTaskByID :one
-SELECT id, idempotency_key, payload, status, created_at, handler, tenant_id, priority, earliest_at, attempt, max_attempts, shard_id, cancel_requested, updated_at, started_at, worker_id, lease_until, lease_epoch, trace_id FROM tasks WHERE id = $1
+SELECT id, idempotency_key, payload, status, created_at, handler, tenant_id, priority, earliest_at, attempt, max_attempts, shard_id, cancel_requested, updated_at, started_at, worker_id, lease_until, lease_epoch, trace_id, traceparent, tracestate FROM tasks WHERE id = $1
 `
 
 func (q *Queries) GetTaskByID(ctx context.Context, id uuid.UUID) (Task, error) {
@@ -195,12 +204,14 @@ func (q *Queries) GetTaskByID(ctx context.Context, id uuid.UUID) (Task, error) {
 		&i.LeaseUntil,
 		&i.LeaseEpoch,
 		&i.TraceID,
+		&i.Traceparent,
+		&i.Tracestate,
 	)
 	return i, err
 }
 
 const getTaskForUpdate = `-- name: GetTaskForUpdate :one
-SELECT id, idempotency_key, payload, status, created_at, handler, tenant_id, priority, earliest_at, attempt, max_attempts, shard_id, cancel_requested, updated_at, started_at, worker_id, lease_until, lease_epoch, trace_id FROM tasks WHERE id = $1 FOR UPDATE
+SELECT id, idempotency_key, payload, status, created_at, handler, tenant_id, priority, earliest_at, attempt, max_attempts, shard_id, cancel_requested, updated_at, started_at, worker_id, lease_until, lease_epoch, trace_id, traceparent, tracestate FROM tasks WHERE id = $1 FOR UPDATE
 `
 
 // Row-locks for a read-modify-write. Only meaningful inside a transaction:
@@ -228,12 +239,16 @@ func (q *Queries) GetTaskForUpdate(ctx context.Context, id uuid.UUID) (Task, err
 		&i.LeaseUntil,
 		&i.LeaseEpoch,
 		&i.TraceID,
+		&i.Traceparent,
+		&i.Tracestate,
 	)
 	return i, err
 }
 
 const insertIdempotencyKey = `-- name: InsertIdempotencyKey :exec
-INSERT INTO idempotency_keys (tenant_id, handler, idempotency_key, task_id, payload_hash)
+INSERT INTO idempotency_keys (
+    tenant_id, handler, idempotency_key, task_id, payload_hash
+)
 VALUES ($1, $2, $3, $4, $5)
 `
 
@@ -337,10 +352,10 @@ INSERT INTO task_attempts (
     error_class, error_message, error_stack
 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (id) DO UPDATE SET
-    status        = EXCLUDED.status,
-    finished_at   = EXCLUDED.finished_at,
-    error_class   = EXCLUDED.error_class,
-    error_message = EXCLUDED.error_message
+    status = excluded.status,
+    finished_at = excluded.finished_at,
+    error_class = excluded.error_class,
+    error_message = excluded.error_message
 `
 
 type UpsertAttemptParams struct {

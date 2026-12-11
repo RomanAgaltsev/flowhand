@@ -92,6 +92,9 @@ components:
   worker: { in: worker }
   worker-handlers: { in: worker/handlers }
 
+  dispatch-proto: { in: ../api/proto/gen/flowhand/v1 }
+  transport-dispatch: { in: transport/dispatch }
+
 deps:
   # The composition root is the one component allowed to see every layer at
   # once — that is what makes it the composition root.
@@ -108,6 +111,10 @@ deps:
       - txmgr
       - worker
       - worker-handlers
+      - dispatch-proto
+      - domain-tasks
+      - transport-dispatch
+
 
   server:
     mayDependOn: [api, oas, config]
@@ -158,6 +165,8 @@ deps:
 
   worker: { mayDependOn: [domain-tasks] }
   worker-handlers: { mayDependOn: [worker] }
+
+  transport-dispatch: { mayDependOn: [domain-tasks, dispatch-proto] }
 
 excludeFiles:
   - '^.*_test\.go$' # tests may cross layers; production code may not
